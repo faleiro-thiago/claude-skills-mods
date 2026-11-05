@@ -119,10 +119,11 @@ async function load($: EngineInterface): Promise<void> {
   await update($, loadedAtom, () => true)
 }
 
-// What the person saved. /clear, /resume and /branch reset $.state without session.start,
-// and the classic.SessionStart hook that reloads after them can be skipped by another mod
-// that runs first, which left the defaults (band on, noir) showing. Until a handler that
-// may write reloads the atoms, this reads the store itself: a render may not write state.
+// What the person saved. /clear, /resume and /branch reset $.state without session.start.
+// A classic.SessionStart hook could reload after them, but a mod that runs first (the
+// managed cc-plugin-sec-default) skips it and the engine posts a notice every session,
+// so the reload is lazy instead. Until a handler that may write reloads the atoms
+// (ensureLoaded), this reads the store itself: a render may not write state.
 async function stored($: EngineInterface): Promise<DesignState> {
   return (await read($, loadedAtom))
     ? { prefs: await read($, prefsAtom), custom: await read($, customAtom) }
@@ -184,13 +185,6 @@ export const register: Register = on => {
         void update($, frameAtom, frame => frame + 1)
       }
     })
-
-    return next(e)
-  })
-
-  // /clear, /resume and /branch reset $.state to its defaults and skip session.start.
-  on('classic.SessionStart', { source: ['clear', 'resume', 'fork'] }, async ($, e, next) => {
-    await load($)
 
     return next(e)
   })

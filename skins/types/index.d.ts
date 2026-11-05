@@ -60,6 +60,8 @@ declare module 'claude-code' {
       isLight: boolean
       images: StateFamily<boolean>
       compacting: boolean
+      // True once prefs and custom hold what the store saved, in this $.state.
+      loaded: boolean
     }
   }
 }

@@ -543,7 +543,7 @@ test('with $.state reset and no reload, the saved preferences still apply, not t
     return { value: undefined }
   })
 
-  // No session.start: as after /clear when the classic.SessionStart reload is skipped.
+  // No session.start: as after /clear, /resume or /branch, which reset $.state.
   const listed = (await runSkin($, 'list')) as { text: string }
   expect(listed.text).toContain('● faleiro-skin')
   expect(listed.text).toContain('band off')
