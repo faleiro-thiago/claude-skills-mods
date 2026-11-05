@@ -13,5 +13,5 @@ v=$a.$b.$c; echo $v > $dir/VERSION
 M=.claude-plugin/marketplace.json
 [ -f $M ] && jq --arg n "$item" --arg v "$v" '(.plugins[] | select(.name==$n) | .version) = $v' $M > $M.tmp && mv $M.tmp $M && git add $M
 { head -1 $dir/CHANGELOG.md; echo "## $v"; echo "- $msg"; tail -n +2 $dir/CHANGELOG.md; } > $dir/CHANGELOG.tmp && mv $dir/CHANGELOG.tmp $dir/CHANGELOG.md
-git add -A "$dir"; git commit -m "$item $v: $msg" -m "Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>"; git tag -a "$item/v$v" -m "$item $v: $msg"
+git add -A "$dir"; git commit -m "$item $v: $msg" -m "Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>"; git tag -a "$item/v$v" -m "$item $v: $msg"
 echo "$item -> $v (tag $item/v$v). Envie com: git push --follow-tags"
