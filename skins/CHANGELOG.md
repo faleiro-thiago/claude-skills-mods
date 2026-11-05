@@ -1,4 +1,6 @@
 # Changelog — skins
+## 0.1.4
+- preferências salvas valem mesmo quando o reload após /clear, /resume e /branch é pulado (band não religa e a skin não volta para noir)
 ## 0.1.3
 - skin embutida renomeada para faleiro-skin; install.sh usa o marketplace faleiro-mods
 ## 0.1.2

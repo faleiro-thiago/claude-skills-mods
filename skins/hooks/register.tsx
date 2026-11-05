@@ -38,6 +38,8 @@ const KEPT_TURNS = 40
 
 const prefsAtom = atom({ plugin: 'skins', key: 'prefs' } as const, DEFAULT_PREFS)
 const customAtom = atom({ plugin: 'skins', key: 'custom' } as const, {})
+// Whether the store has been read into the atoms above since $.state last reset.
+const loadedAtom = atom({ plugin: 'skins', key: 'loaded' } as const, false)
 const startedAtom = atom({ plugin: 'skins', key: 'startedAt' } as const, 0)
 const frameAtom = atom({ plugin: 'skins', key: 'frame' } as const, 0)
 const turnsAtom = atom({ plugin: 'skins', key: 'turns' } as const, {})
@@ -59,8 +61,7 @@ type Active = { prefs: Prefs; skin: Skin; custom: Record<string, CustomSkin> }
 const NO_STATS: TurnStats = { tools: 0, added: 0, removed: 0 }
 
 async function activeSkin($: EngineInterface): Promise<Active | null> {
-  const prefs = await read($, prefsAtom)
-  const custom = await read($, customAtom)
+  const { prefs, custom } = await stored($)
   const skin = resolveSkin(prefs.skin, custom)
 
   return skin === undefined ? null : { prefs, skin: forTheme(skin, await read($, lightAtom)), custom }
@@ -103,12 +104,35 @@ function parseCustom(raw: unknown): Record<string, CustomSkin> {
   )
 }
 
-async function load($: EngineInterface): Promise<void> {
+// The store's copy, checked again: it may be old, hand-edited or from another version.
+async function fromStore($: EngineInterface): Promise<DesignState> {
   const custom = parseCustom(await $.store.get('custom'))
-  const prefs = parsePrefs(await $.store.get('prefs'), skinNames(custom))
+
+  return { prefs: parsePrefs(await $.store.get('prefs'), skinNames(custom)), custom }
+}
+
+async function load($: EngineInterface): Promise<void> {
+  const { prefs, custom } = await fromStore($)
 
   await update($, customAtom, () => custom)
   await update($, prefsAtom, () => prefs)
+  await update($, loadedAtom, () => true)
+}
+
+// What the person saved. /clear, /resume and /branch reset $.state without session.start,
+// and the classic.SessionStart hook that reloads after them can be skipped by another mod
+// that runs first, which left the defaults (band on, noir) showing. Until a handler that
+// may write reloads the atoms, this reads the store itself: a render may not write state.
+async function stored($: EngineInterface): Promise<DesignState> {
+  return (await read($, loadedAtom))
+    ? { prefs: await read($, prefsAtom), custom: await read($, customAtom) }
+    : fromStore($)
+}
+
+async function ensureLoaded($: EngineInterface): Promise<void> {
+  if (!(await read($, loadedAtom))) {
+    await load($)
+  }
 }
 
 async function refreshUsage($: EngineInterface): Promise<void> {
@@ -124,12 +148,9 @@ async function refreshUsage($: EngineInterface): Promise<void> {
 async function commit($: EngineInterface, state: DesignState): Promise<void> {
   await update($, customAtom, () => state.custom)
   await update($, prefsAtom, () => state.prefs)
+  await update($, loadedAtom, () => true)
   await $.store.set('custom', state.custom)
   await $.store.set('prefs', state.prefs)
-}
-
-async function designState($: EngineInterface): Promise<DesignState> {
-  return { prefs: await read($, prefsAtom), custom: await read($, customAtom) }
 }
 
 export const register: Register = on => {
@@ -175,6 +196,7 @@ export const register: Register = on => {
   })
 
   on('turn.start', async ($, e, next) => {
+    await ensureLoaded($)
     stats = NO_STATS
     isWorking = true
     const now = await $.clock.now()
@@ -246,7 +268,7 @@ export const register: Register = on => {
   })
 
   on('tool.call', { tool: DESIGN_MATCH }, async ($, e) => {
-    const outcome = runDesign(e, await designState($))
+    const outcome = runDesign(e, await stored($))
 
     if (outcome.isError) {
       return { deny: outcome.text }
@@ -270,8 +292,7 @@ export const register: Register = on => {
       return {}
     }
 
-    const current = await read($, prefsAtom)
-    const custom = await read($, customAtom)
+    const { prefs: current, custom } = await stored($)
     const outcome = runSkinCommand(e.args, current, skinNames(custom))
 
     if (outcome.prefs !== current) {
@@ -291,8 +312,7 @@ reply width: ${lastColumns} columns`
   })
 
   on('ui.render', { component: 'Pane', requestId: SETTINGS }, async ($, e) => {
-    const prefs = await read($, prefsAtom)
-    const custom = await read($, customAtom)
+    const { prefs, custom } = await stored($)
     const editing = await read($, editingAtom)
     const skin = resolveSkin(prefs.skin, custom) ?? resolveSkin(DEFAULT_PREFS.skin, custom)
     const ui = $.ui.resolve(e)

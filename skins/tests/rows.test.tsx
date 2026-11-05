@@ -528,3 +528,26 @@ test('on the desktop the Copy button is laid over the card, in the corner the ca
   expect(overlay?.props?.position).toBe('absolute')
   expect(overlay?.children?.[0]?.type).toBe('Button')
 })
+
+test('with $.state reset and no reload, the saved preferences still apply, not the defaults', async ($, on) => {
+  mock.clock(on, { now: 10_000 })
+  on('ui.toast', () => ({ value: undefined }))
+  const saved = { skin: 'faleiro-skin', icons: 'unicode', rail: true, tables: true, shimmer: true, band: false, clipOutput: false }
+  on('store.get', ($, e) => ({ value: (e as { key: string }).key === 'prefs' ? saved : undefined }))
+  const written: unknown[] = []
+  on('store.set', ($, e) => {
+    if ((e as { key: string }).key === 'prefs') {
+      written.push((e as { value: unknown }).value)
+    }
+
+    return { value: undefined }
+  })
+
+  // No session.start: as after /clear when the classic.SessionStart reload is skipped.
+  const listed = (await runSkin($, 'list')) as { text: string }
+  expect(listed.text).toContain('● faleiro-skin')
+  expect(listed.text).toContain('band off')
+
+  await runSkin($, 'shimmer off')
+  expect(written).toEqual([{ ...saved, shimmer: false }])
+})
