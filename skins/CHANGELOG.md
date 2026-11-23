@@ -1,4 +1,6 @@
 # Changelog — skins
+## 0.1.6
+- tabelas copiam bem para o Slack: no terminal a tabela fica sem moldura (seleção com o mouse cola só as colunas), o Copy gera a tabela alinhada dentro de ``` e o novo /skin copy copia as tabelas da última resposta fora do fullscreen
 ## 0.1.5
 - remove o hook classic.SessionStart, sempre pulado pelo cc-plugin-sec-default (o aviso de hook pulado do skins some ao logar); declara skins.loaded no contrato de tipos
 ## 0.1.4

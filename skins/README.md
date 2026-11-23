@@ -51,7 +51,7 @@ Needs Claude Code 2.1.287 or later, in a terminal or the desktop app's Code tab.
 | Tool calls | A line icon per kind, a spinning ring while it runs, lines changed and time taken | A node on the turn's rail with the same facts |
 | Edits | A diff card: file, `+N −M`, numbered changed lines in green and red | Claude Code's own diff |
 | Shell commands | A terminal card: status pill, output with stderr apart, long output folded, and a Copy button for the output | Claude Code's own output |
-| Tables in replies | An animated card: header rule, zebra rows, swatches for colours, coloured diffs; Copy gives the markdown | A cell grid with a header band and zebra rows, and the same Copy |
+| Tables in replies | An animated card: header rule, zebra rows, swatches for colours, coloured diffs; Copy gives an aligned markdown table in a code fence, so it pastes cleanly into Slack | A cell grid with a header band and zebra rows and no frame, so a mouse selection pastes as plain columns; the same Copy (clickable in fullscreen) |
 | Code blocks in replies | A card with the language, line numbers and highlighting, and a Copy button | Claude Code's own markdown, and a Copy button |
 | Spinner | An animated icon per phase: thinking, tool use, writing, waiting | The skin's word with a band of light through it |
 | Above the prompt | Rings for context and each plan limit, a Compact button, and a nudge to compact from 70% context | Block meters and the same button |
@@ -69,6 +69,7 @@ their own, so they sit in the page. On a light Claude Code theme every skin swit
 - **`/skin`** opens the settings: pick a skin, see a live preview, switch the rail, tables, shimmer,
   band and icons, and repaint any colour. Repainting a built-in skin saves it as your own `my-<skin>`.
 - **`/skin gallery`** shows every element the skin draws, numbered, to point at when you want one changed.
+- **`/skin copy`** copies the tables of the last reply that has any, each fenced and aligned, ready to paste into Slack. The terminal passes clicks to the Copy button only in fullscreen; this works anywhere.
 - **Ask your agent.** The mod gives Claude a `design` tool and a short guide, so "make me a skin that
   feels like a sunset" builds one and applies it while you watch.
 - **`/skin <name>`**, `/skin list`, `/skin off`, and `/skin rail|tables|shimmer|band|clip on|off` for quick switches.

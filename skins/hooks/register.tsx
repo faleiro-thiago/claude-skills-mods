@@ -9,7 +9,7 @@ import { DESIGN_TOOL, runDesign } from './designer'
 import type { DesignState } from './designer'
 import { clipLines, diffstat, pick } from './format'
 import { splitReply } from './markdown'
-import { askBand, desktopSpinnerRow, diffCard, footerRow, terminalCard, usageBand, groupRow, promptRow, replyRows, spinnerRow, toolRow } from './rows'
+import { askBand, desktopSpinnerRow, diffCard, footerRow, terminalCard, usageBand, groupRow, promptRow, replyRows, spinnerRow, tableMarkdown, toolRow } from './rows'
 import type { Look, SvgElement, Ui } from './rows'
 import { galleryPane } from './gallery'
 import { settingsPane } from './settings'
@@ -166,7 +166,7 @@ export const register: Register = on => {
     await $.command.register({
       name: 'skin',
       description: 'Open the skin settings, or /skin <name | list | off>',
-      argumentHint: '[gallery | name | list | off | rail | tables | shimmer | band | clip | icons]',
+      argumentHint: '[gallery | copy | name | list | off | rail | tables | shimmer | band | clip | icons]',
       immediate: true,
     })
     await $.tool.register({
@@ -282,6 +282,27 @@ export const register: Register = on => {
 
     if (e.args.trim().toLowerCase() === 'gallery') {
       await $.ui.open({ id: GALLERY, title: 'Skin gallery', focus: true, closeOnEscape: true })
+
+      return {}
+    }
+
+    // The terminal passes a click to a button only in fullscreen, so the tables of the
+    // last reply that has any can also be copied by name, ready to paste in a chat.
+    if (e.args.trim().toLowerCase() === 'copy') {
+      const messages = await $.session.messages()
+      const tables = messages
+        .filter(message => message.role === 'assistant')
+        .map(message => splitReply(message.text).filter(segment => segment.kind === 'table'))
+        .findLast(found => found.length > 0)
+
+      if (tables === undefined) {
+        $.ui.toast('No table to copy')
+
+        return {}
+      }
+
+      const result = await $.ui.copy({ text: tables.map(tableMarkdown).join('\n\n'), surface: e.surface })
+      $.ui.toast(result.isCopied ? (tables.length === 1 ? 'Table copied' : `${tables.length} tables copied`) : 'Could not copy here')
 
       return {}
     }

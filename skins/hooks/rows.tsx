@@ -2,7 +2,7 @@ import type { ElementTable, RenderSurface } from 'claude-code'
 
 import type { Prefs, TurnStats } from '../types'
 import { formatDuration, formatMs } from './format'
-import { columnWidths, cutCell } from './markdown'
+import { columnWidths, cutCell, padCell, widthOf } from './markdown'
 import type { Segment, Table } from './markdown'
 import type { Icons, Kind, Skin } from './skin'
 import { spinnerIcon, toolIcon } from './icons'
@@ -269,8 +269,9 @@ const JUSTIFY = { left: 'flex-start', right: 'flex-end', center: 'center' } as c
 const NATURAL_SHARE = 0.55
 
 // A grid of cells, so columns line up in the terminal's monospace and in the desktop
-// app's proportional font alike. `control`, such as a Copy button, sits on the frame's
-// top border at the right, as ╭──── Copy ─╮.
+// app's proportional font alike. No frame: the header band and zebra rows are colour
+// only, so text selected with the mouse pastes as plain aligned columns, with no box
+// characters to wrap in a chat. `control`, such as a Copy button, sits under it at the right.
 export function tableRows(look: Look, table: Table, maxWidth: number, control?: ReturnType<Ui['Button']>) {
   const { Box, Text } = look.ui
   const { palette } = look.skin
@@ -294,19 +295,13 @@ export function tableRows(look: Look, table: Table, maxWidth: number, control?: 
   )
 
   return (
-    <Box
-      flexDirection="column"
-      marginY={1}
-      borderStyle="round"
-      borderColor={palette.muted}
-      {...(isFluid ? { width: '100%' } : { alignSelf: 'flex-start' as const })}
-    >
+    <Box flexDirection="column" marginY={1} {...(isFluid ? { width: '100%' } : { alignSelf: 'flex-start' as const })}>
       {row(table.header, true, palette.surface)}
       {table.rows.map((cells, i) => row(cells, false, i % 2 === 1 ? palette.zebra : undefined))}
       {control === undefined ? (
         ''
       ) : (
-        <Box position="absolute" top={-1} right={1}>
+        <Box flexDirection="row" justifyContent="flex-end">
           {control}
         </Box>
       )}
@@ -341,16 +336,29 @@ function tableCard(look: Look, table: Table, Svg: SvgElement, columns: number, k
   return cardWithCopy(look, Svg, card, key, tableMarkdown(table))
 }
 
-// A table as markdown again, for the clipboard.
-const tableMarkdown = (table: Table): string =>
-  [table.header, table.header.map(() => '---'), ...table.rows].map(cells => `| ${cells.join(' | ')} |`).join('\n')
+// A table as markdown again, for the clipboard: columns padded to line up and the whole
+// fenced as code, so Slack and other chats keep it in monospace instead of folding the
+// spaces, while it still reads as a markdown table anywhere else.
+export const tableMarkdown = (table: Table): string => {
+  const widths = table.header.map((cell, col) => Math.max(3, widthOf(cell), ...table.rows.map(row => widthOf(row[col] ?? ''))))
+  const line = (cells: readonly string[]) =>
+    `| ${widths.map((width, i) => padCell(cells[i] ?? '', width, table.align[i] ?? 'left')).join(' | ')} |`
+  const rule = widths.map((width, i) => {
+    const align = table.align[i] ?? 'left'
+    const dashes = '-'.repeat(width - (align === 'center' ? 2 : align === 'right' ? 1 : 0))
 
-// A Copy button padded to sit on a border line; nothing where nothing can copy.
+    return align === 'center' ? `:${dashes}:` : align === 'right' ? `${dashes}:` : dashes
+  })
+
+  return ['```', line(table.header), `| ${rule.join(' | ')} |`, ...table.rows.map(line), '```'].join('\n')
+}
+
+// A Copy button; nothing where nothing can copy.
 function copyButton(look: Look, key: string, text: string) {
   const { Button } = look.ui
   const copy = look.copy
 
-  return copy === undefined ? undefined : <Button key={key} label=" Copy " plain dimColor onPress={() => copy(text)} />
+  return copy === undefined ? undefined : <Button key={key} label="Copy" plain dimColor onPress={() => copy(text)} />
 }
 
 // A small Copy button under a card or block, flush right; nothing where nothing can copy.

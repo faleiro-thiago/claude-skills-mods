@@ -315,13 +315,14 @@ test('a table wider than its share spans the column instead of running off it', 
     })
     type Node = { props?: { width?: unknown; position?: unknown; top?: unknown }; children?: readonly Node[] }
     const reply = (await ui.find({ type: 'Box' })) as Node
-    const frame = reply.children?.[0]
-    // Copy sits on the frame's top border, laid over it at the right.
+    const frame = reply.children?.[0] as (Node & { props?: { borderStyle?: unknown } }) | undefined
+    // No frame, so a mouse selection pastes as plain columns; Copy sits under the grid.
     const control = frame?.children?.at(-1)
 
     expect(frame?.props?.width).toBe('100%')
-    expect(control?.props?.position).toBe('absolute')
-    expect(control?.props?.top).toBe(-1)
+    expect(frame?.props?.borderStyle).toBeUndefined()
+    expect(control?.props?.position).toBeUndefined()
+    expect(await ui.find({ type: 'Text', text: /[╭╮╰╯│]/ })).toBeUndefined()
     expect(await ui.find({ type: 'Text', text: /…$/ })).toBeDefined()
     await ui.unmount()
   }
@@ -505,7 +506,8 @@ test('code blocks, tables and shell output get a Copy button that copies their t
   })
   await shell.press({ key: 'copy-output' })
 
-  expect(copied).toEqual(['const a = 1', '| A | B |\n| --- | --- |\n| 1 | 2 |', 'const a = 1', '| A | B |\n| --- | --- |\n| 1 | 2 |', 'built ok'])
+  const table = '```\n| A   | B   |\n| --- | --- |\n| 1   | 2   |\n```'
+  expect(copied).toEqual(['const a = 1', table, 'const a = 1', table, 'built ok'])
 })
 
 test('on the desktop the Copy button is laid over the card, in the corner the card leaves free', async ($, on) => {
@@ -550,4 +552,33 @@ test('with $.state reset and no reload, the saved preferences still apply, not t
 
   await runSkin($, 'shimmer off')
   expect(written).toEqual([{ ...saved, shimmer: false }])
+})
+
+test('/skin copy copies the tables of the last reply that has any, fenced for a chat', async ($, on) => {
+  mock.clock(on, { now: 10_000 })
+  on('store.get', () => ({ value: undefined }))
+  on('store.set', () => ({ value: undefined }))
+  const copied: string[] = []
+  const toasts: string[] = []
+  on('ui.toast', ($, e) => {
+    toasts.push(e.text)
+    return { value: undefined }
+  })
+  on('ui.copy', ($, e) => {
+    copied.push(e.text)
+    return { value: { isCopied: true } }
+  })
+  on('session.messages', () => ({
+    value: [
+      { role: 'assistant', text: '| Old |\n|---|\n| x |', toolUses: [] },
+      { role: 'user', text: 'again', toolUses: [] },
+      { role: 'assistant', text: 'Two:\n\n| Hora | St |\n|---|--:|\n| 06:30 | 202 |\n\nand\n\n| A | B |\n|---|---|\n| 1 | 2 |', toolUses: [] },
+      { role: 'assistant', text: 'no tables here', toolUses: [] },
+    ],
+  }))
+
+  await runSkin($, 'copy')
+
+  expect(copied).toEqual(['```\n| Hora  |  St |\n| ----- | --: |\n| 06:30 | 202 |\n```\n\n```\n| A   | B   |\n| --- | --- |\n| 1   | 2   |\n```'])
+  expect(toasts).toEqual(['2 tables copied'])
 })
