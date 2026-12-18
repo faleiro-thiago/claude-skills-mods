@@ -8,8 +8,10 @@ Statusline customizada do Claude Code. Um único script Bash (`status-bar.sh`) q
 executa a cada atualização de estado: recebe um JSON no **stdin** e escreve no **stdout** até
 duas linhas com escapes ANSI.
 
-Não há build, testes, lint nem dependências instaláveis. O repositório é publicado em
-<https://github.com/magacho/claude-code-statusbar> (MIT).
+Não há build, testes, lint nem dependências instaláveis. É publicado como o plugin `statusbar` do
+marketplace `faleiro-mods`, na pasta `statusbar/` de <https://github.com/faleiro-thiago/claude-skills-mods>.
+É uma cópia modificada de <https://github.com/magacho/claude-code-statusbar> (MIT), que fica só como
+upstream de origem — ver `UPSTREAM.md`.
 `README.md` é a documentação de usuário (instalação, leitura da barra, troubleshooting); este
 arquivo cobre o que é preciso saber para **alterar** o script.
 
@@ -36,13 +38,11 @@ degradar sem erro), um `current_dir` fora de repositório git, e a saída sem co
 rm -f /tmp/statusline-git-* /tmp/statusline-acct-*
 ```
 
-**Publicar a alteração** — depende de como o usuário instalou (ver `README.md`). Se o
-`statusLine` do `settings.json` aponta para `~/.claude/statusline-command.sh` em vez do caminho
-deste repositório, editar aqui não muda nada até copiar:
-
-```bash
-cp status-bar.sh ~/.claude/statusline-command.sh
-```
+**Publicar a alteração** — não há cópia manual. Quem usa o plugin recebe o `status-bar.sh` novo na
+primeira sessão depois de atualizar o plugin: o hook de `SessionStart` o copia para
+`~/.claude/statusbar/` (ver "Ativação automática"). Editar este arquivo no clone não muda a barra da
+sessão aberta, e editar `~/.claude/statusbar/status-bar.sh` direto é sobrescrito na sessão seguinte.
+Para ver o resultado antes de publicar, use o teste com payload sintético acima.
 
 ## Contrato de dados (o ponto mais importante)
 
@@ -84,8 +84,8 @@ Dois arquivos em `/tmp`, chaveados por `session_id`, evitam rodar `git` e `jq` a
 | `/tmp/statusline-acct-$sid` | 300 s | `user\|email\|org\|orgtype\|plan` (pipe-separated, lido com `IFS='\|' read`) |
 
 Consequência prática: trocar de branch reflete em ~5 s; trocar `user.email` ou de conta Claude leva
-até 5 min. Se um campo novo for adicionado ao cache de conta, o `read` e o `printf` da linha 92
-precisam mudar juntos — a ordem dos campos é posicional.
+até 5 min. Se um campo novo for adicionado ao cache de conta, o `IFS='|' read` que lê o cache e o
+`printf` que o grava precisam mudar juntos — a ordem dos campos é posicional.
 
 ## Layout da saída
 

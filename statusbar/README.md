@@ -1,4 +1,4 @@
-# claude-code-statusbar
+# statusbar
 
 Statusline customizada para o [Claude Code](https://claude.com/claude-code), em duas linhas.
 Mostra onde você está, com qual modelo, em que conta — e quanto ainda sobra de contexto e de
@@ -46,6 +46,10 @@ se o `jq` não estiver instalado.
 
 ## Instalação manual
 
+Só para quem **não** usa o plugin. Com o plugin instalado, o hook de `SessionStart` reescreve
+a cada sessão um `statusLine` que aponte para um `status-bar.sh` e passa a usar a cópia dele em
+`~/.claude/statusbar/`, então os passos abaixo não têm efeito.
+
 O Claude Code chama um comando a cada atualização da statusline. Basta apontar esse comando
 para o `status-bar.sh` deste repositório.
 
@@ -60,7 +64,7 @@ Edite `~/.claude/settings.json` e acrescente (trocando o caminho pelo seu clone)
 {
   "statusLine": {
     "type": "command",
-    "command": "bash /caminho/para/claude-code-statusbar/status-bar.sh"
+    "command": "bash /caminho/para/claude-skills-mods/statusbar/status-bar.sh"
   }
 }
 ```
@@ -70,10 +74,11 @@ Edite `~/.claude/settings.json` e acrescente (trocando o caminho pelo seu clone)
 Se preferir que a statusline não dependa da pasta do clone:
 
 ```bash
-cp status-bar.sh ~/.claude/statusline-command.sh
+mkdir -p ~/.claude/statusbar && cp status-bar.sh ~/.claude/statusbar/status-bar.sh
 ```
 
-E aponte o `command` para `bash ~/.claude/statusline-command.sh`. Lembre de repetir o `cp` a cada
+E aponte o `command` para `bash ~/.claude/statusbar/status-bar.sh` — o mesmo caminho que o plugin
+usa, então instalar o plugin depois não deixa duas cópias. Lembre de repetir o `cp` a cada
 alteração — é o passo que costuma ser esquecido quando "a mudança não apareceu".
 
 ### Opção 3 — só em um projeto
@@ -153,7 +158,9 @@ Confira se o caminho no `command` existe e se o `settings.json` continua sendo u
 `jq . ~/.claude/settings.json`. Um erro de vírgula faz o Claude Code ignorar o arquivo inteiro.
 
 **Editei o script e nada mudou.**
-Se instalou pela Opção 2, falta o `cp` para `~/.claude/statusline-command.sh`.
+Pelo plugin, a versão nova só chega depois de atualizar o plugin e abrir uma nova sessão: o hook
+copia o script do plugin para `~/.claude/statusbar/status-bar.sh` ao iniciar, e sobrescreve edições
+feitas direto nesse arquivo. Na instalação manual pela Opção 2, falta repetir o `cp`.
 
 **Troquei de branch e a statusline demorou.**
 Normal: o branch tem cache de 5 segundos. Conta, organização, plano e identidade git têm cache de

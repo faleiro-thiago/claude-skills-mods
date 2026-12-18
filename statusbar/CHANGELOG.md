@@ -1,4 +1,6 @@
 # Changelog — statusbar
+## 0.3.1
+- documentação atualizada para a instalação pelo plugin: repo faleiro-thiago/claude-skills-mods, sem statusline-command.sh; install.sh instala a statusbar pelo marketplace
 ## 0.3.0
 - ativação assume o lugar de um statusLine de outra ferramenta na primeira vez, com backup em ~/.claude/statusbar/statusline-anterior.json; troca posterior do usuário é respeitada
 - /statusbar-setup força a ativação; /statusbar-setup restaurar devolve o statusLine anterior
